@@ -1,7 +1,7 @@
 import type { RequestOptions } from "../core/request.js";
 import type { AddisClip } from "../lib/clip.js";
 import type { AudioStream } from "../lib/audio-stream.js";
-import type { Voice, VoiceSettings } from "./voice.js";
+import type { Voice, VoiceModel, VoiceSettings } from "./voice.js";
 import type { Language, OutputFormat, RealtimeLanguage } from "./shared.js";
 
 /**
@@ -13,6 +13,8 @@ export interface ConvertParams {
   language: Language;
   outputFormat?: OutputFormat;
   voiceSettings?: VoiceSettings;
+  /** Model ID, e.g. `"addis-voice-2.5-turbo"`; omitted means `"addis-voice-2"`. */
+  model?: VoiceModel;
   clientRequestId?: string;
 }
 
@@ -24,7 +26,7 @@ export class TextToSpeech {
     return this.voice.generate({ voiceId, ...params }, opts);
   }
 
-  stream(voiceId: string, params: Omit<ConvertParams, "language"> & { language: RealtimeLanguage }, opts?: RequestOptions): Promise<AudioStream> {
+  stream(voiceId: string, params: Omit<ConvertParams, "language" | "model"> & { language: RealtimeLanguage }, opts?: RequestOptions): Promise<AudioStream> {
     return this.voice.stream({ voiceId, ...params }, opts);
   }
 }

@@ -1,5 +1,6 @@
 import { camelize } from "../core/camelize.js";
 import { type RequestOptions, type Transport, unwrapData } from "../core/request.js";
+import type { VoiceModel } from "./voice.js";
 import { assertVoiceLanguage, isVoiceLanguage, type Language } from "./shared.js";
 
 export interface VoiceCatalogEntry {
@@ -24,6 +25,8 @@ export interface VoiceListParams {
   gender?: "female" | "male";
   search?: string;
   includeUnavailable?: boolean;
+  /** Only the voices this model supports, e.g. `"addis-voice-2.5-turbo"`. */
+  model?: VoiceModel;
 }
 
 export interface VoicePreview {
@@ -46,6 +49,7 @@ export class Voices {
       gender: params.gender,
       search: params.search,
       include_unavailable: params.includeUnavailable,
+      model: params.model,
     };
     const data = unwrapData<unknown[]>(
       await this.transport.request({ method: "GET", path: "/api/v1/voice/voices", query }, opts),

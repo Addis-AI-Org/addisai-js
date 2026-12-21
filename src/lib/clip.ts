@@ -29,6 +29,11 @@ export interface ClipData {
   voiceDescriptor: string;
   /** Language recorded when this clip was generated, including older clips. */
   language: string;
+  /**
+   * Model that generated this clip, e.g. `"addis-voice-2"` or `"addis-voice-2.5-turbo"`. A turbo request served by
+   * `"addis-voice-2"` (turbo briefly unavailable) says `"addis-voice-2"` and is billed at the standard price.
+   */
+  model?: string;
   outputFormat: OutputFormat;
   audioUrl: string;
   mimeType: string;
@@ -55,6 +60,7 @@ export class AddisClip implements ClipData {
   readonly voiceName!: string;
   readonly voiceDescriptor!: string;
   readonly language!: string;
+  readonly model?: string;
   readonly outputFormat!: OutputFormat;
   readonly audioUrl!: string;
   readonly mimeType!: string;

@@ -123,6 +123,29 @@ await addis.voice.generate({ voiceId: "am-hamen", text, language: "am", clientRe
 
 Reusing a key with the *same* inputs replays the existing clip (`clip.meta.idempotentReplay === true`, no new charge); reusing it with *changed* inputs throws `IdempotencyConflictError`.
 
+### Models
+
+| `model` | Name | Languages | Price |
+| --- | --- | --- | --- |
+| `addis-voice-2` (default) | Addis Voices 2 | All seven voice languages | 5 ETB per audio minute |
+| `addis-voice-2.5-turbo` | Addis Voice 2.5 Turbo | Amharic (`am`), 18 voices | 6 ETB per audio minute |
+
+```ts
+const clip = await addis.voice.generate({
+  voiceId: "am-hamen", text: "ሰላም ለዓለም።", language: "am", model: "addis-voice-2.5-turbo",
+});
+clip.model; // "addis-voice-2.5-turbo", or "addis-voice-2" if that model served it
+
+const turboVoices = await addis.voices.list({ model: "addis-voice-2.5-turbo" });
+const est = await addis.voice.estimate({ voiceId: "am-hamen", text, language: "am", model: "addis-voice-2.5-turbo" });
+```
+
+- Without `model`, requests use `addis-voice-2`, unchanged.
+- An unknown model, or a language or voice the model does not support, answers `422 INVALID_REQUEST`.
+- If turbo is briefly unavailable, `addis-voice-2` serves the request at the standard price; `clip.model` says
+  which model ran.
+- `textToSpeech.convert` takes `model` too. Streaming and real time use `addis-voice-2`.
+
 ### Voice catalog, estimates, usage, history
 
 ```ts
