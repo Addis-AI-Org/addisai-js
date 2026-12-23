@@ -42,11 +42,10 @@ describe.each(codes)("language %s", code => {
     expect(params(seen[0])).toEqual({ backend: "turbo", chunk: "1120ms", request_id: `${code}1`, language: code, stream: "false" });
     expect(out.language).toBe(code); expect(out.model).toBe(models[code][0]);
   });
-  it("transcribe keeps the language alongside captions (and speaker labels where offered)", async () => {
+  it("transcribe keeps the language alongside captions and speaker labels", async () => {
     const { addis, seen } = recording(() => Response.json({ data: result(code) }));
-    const speakers = code !== "sw";
-    await addis.scribe.transcribe({ audio, requestId: `${code}1`, language, timestamps: "word", ...(speakers ? { speakers: true } : {}) });
-    expect(params(seen[0])).toEqual({ backend: "turbo", chunk: "1120ms", request_id: `${code}1`, timestamps: "word", ...(speakers ? { speakers: "true" } : {}), language: code, stream: "false" });
+    await addis.scribe.transcribe({ audio, requestId: `${code}1`, language, timestamps: "word", speakers: true });
+    expect(params(seen[0])).toEqual({ backend: "turbo", chunk: "1120ms", request_id: `${code}1`, timestamps: "word", speakers: "true", language: code, stream: "false" });
   });
   it("stream sends the language", async () => {
     const { addis, seen } = recording(() => Response.json({ data: result(code) }));
