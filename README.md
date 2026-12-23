@@ -61,7 +61,7 @@ The API key is read from the `apiKey` option or the `ADDIS_API_KEY` environment 
 | Amharic | `am` | `am-hamen` and 18 more (`voices.list({ language: "am" })`) | yes | yes, with speakers |
 | Afaan Oromo | `om` | `om-bikila`, `om-ayyaantuu`, `om-leensaa`, `om-hawi`, `om-diriba`, `om-leta`, `om-ebba`, `om-chala`, `om-obse` | yes | yes, with speakers |
 | Tigrinya | `ti` | `ti-berhane`, `ti-senait`, `ti-haben`, `ti-rahel`, `ti-filimon`, `ti-danait`, `ti-yonas` | yes | yes, with speakers |
-| Swahili | `sw` | `sw-rashid`, `sw-neema`, `sw-hassan`, `sw-bakari`, `sw-amina`, `sw-juma`, `sw-zainab` | yes | yes, no speakers |
+| Swahili | `sw` | `sw-rashid`, `sw-neema`, `sw-hassan`, `sw-bakari`, `sw-amina`, `sw-juma`, `sw-zainab` | yes | yes |
 | Hausa | `ha` | `ha-mustapha`, `ha-sani`, `ha-usman`, `ha-musa` | yes | yes, with speakers |
 | Sidama | `sid` | `sid-tigist`, `sid-desta`, `sid-bereket`, `sid-selam`, `sid-alemu` | yes | yes, with speakers |
 | Wolaytta | `wal` | `wal-tona`, `wal-almaz`, `wal-amado`, `wal-gobe`, `wal-hiwot` | yes | yes, with speakers |
@@ -426,9 +426,9 @@ const live = await addis.scribe.connect({ language: "ti", requestId: ulid() }); 
 
 Pass `language: "ha"` (Hausa), `"sid"` (Sidama), `"wal"` (Wolaytta) or `"sw"` (Swahili) to any Scribe call:
 `transcribe`, `stream`, `transcribeLong`, `jobs.upload` / `jobs.create` and live `connect` / `createSession`. All four
-run on the turbo backend (the default) and support word timestamps, captions and long files at the same rate as
-Amharic. Speaker labels work in Hausa, Sidama and Wolaytta, not in Swahili. Hausa, Sidama and Wolaytta text is
-lowercase without punctuation; Swahili text has capitals, punctuation and numbers as digits.
+run on the turbo backend (the default) and support word timestamps, speaker labels, captions and long files at the
+same rate as Amharic. Hausa, Sidama and Wolaytta text is lowercase without punctuation; Swahili text has capitals,
+punctuation and numbers as digits.
 
 | Language | `language` | `model` in results |
 | --- | --- | --- |
@@ -448,8 +448,8 @@ const live = await addis.scribe.connect({ language: "sw", requestId: ulid() }); 
 ### English and French
 
 Pass `language: "en"` (English) or `language: "fr"` (French) to any Scribe call, as above. Both run on the turbo
-backend only and support word timestamps, captions and long files at the same rate. Speaker labels work in English,
-not in French. Scribe transcribes English and French only; there are no English or French voices.
+backend only and support word timestamps, speaker labels, captions and long files at the same rate. Scribe transcribes
+English and French only; there are no English or French voices.
 
 | Language | `language` | `model` in results |
 | --- | --- | --- |

@@ -23,8 +23,8 @@ export type ScribeTimestamps = "none" | "word";
 /**
  * Spoken language: `"am"` (Amharic, the default), `"om"` (Afaan Oromo), `"ti"` (Tigrinya), `"ha"` (Hausa), `"sid"`
  * (Sidama), `"wal"` (Wolaytta), `"sw"` (Swahili), `"en"` (English) or `"fr"` (French). Every language but Amharic runs on the turbo backend
- * only; the API answers `422` for `backend: "standard"`. Swahili and French have no speaker labels
- * (`languages.sw.speakers` and `languages.fr.speakers` are `false` in `capabilities()`). Another code is passed to the API, which answers `422 UNSUPPORTED_LANGUAGE`.
+ * only; the API answers `422` for `backend: "standard"`. Speaker labels work in
+ * every language. Another code is passed to the API, which answers `422 UNSUPPORTED_LANGUAGE`.
  */
 export type ScribeLanguage = "am" | "om" | "ti" | "ha" | "sid" | "wal" | "sw" | "en" | "fr";
 /** Every `ScribeLanguage`, Amharic first. */
@@ -110,7 +110,7 @@ export interface ScribeCapabilities {
   billing?: { unit: "character"; characterEncoding: "utf-16"; rateEndpoint: string; partialsBillable: false };
   /** Long-audio jobs (`transcribeLong`, `jobs`); absent when jobs are off. */
   jobs?: ScribeJobCapabilities;
-  /** Every supported language: its model, backends and speaker-label support (e.g. `om` is turbo only; `sw` has no speakers). */
+  /** Every supported language: its model, backends and speaker-label support (e.g. `om` is turbo only). */
   languages?: Record<string, ScribeLanguageCapabilities>;
 }
 export interface ScribeLanguageCapabilities { model: string; backends: ScribeBackend[]; speakers: boolean }
