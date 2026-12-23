@@ -7,6 +7,17 @@ import { AddisClip, type ClipData } from "../lib/clip.js";
 import { AudioStream } from "../lib/audio-stream.js";
 import { assertRealtimeLanguage, assertVoiceId, assertVoiceLanguage, type Language, type OutputFormat, type RealtimeLanguage } from "./shared.js";
 
+/**
+ * Text-to-speech model ID. `"addis-voice-2"` (the default when omitted) is Addis Voices 2. `"addis-voice-2.5-turbo"`
+ * is Addis Voice 2.5 Turbo: lower latency, Amharic only (`language: "am"`) with the voices
+ * `voices.list({ model: "addis-voice-2.5-turbo" })` returns, at 6 ETB per audio minute. Any other string is sent
+ * as is, so new model IDs work without an SDK release; the API answers `422 INVALID_REQUEST` for an unknown model or
+ * a language or voice the model does not support.
+ */
+export type VoiceModel = "addis-voice-2" | "addis-voice-2.5-turbo" | (string & {});
+/** The model IDs this SDK release knows about, default first. `voices.list` and the API are the source of truth. */
+export const VOICE_MODELS: readonly VoiceModel[] = ["addis-voice-2", "addis-voice-2.5-turbo"];
+
 /** Voice controls, expressed on a 0–100 scale. */
 export interface VoiceSettings {
   speed?: number;
@@ -22,6 +33,8 @@ export interface VoiceGenerateParams {
   /** Default "mp3_44100". */
   outputFormat?: OutputFormat;
   voiceSettings?: VoiceSettings;
+  /** Model ID, e.g. `"addis-voice-2.5-turbo"`. Sent only when set; omitted means `"addis-voice-2"`, as before. */
+  model?: VoiceModel;
   /**
    * Idempotency key. Auto-generated if omitted and reused across retries so a
    * retried request is never billed twice. Reusing a key with changed inputs
@@ -31,13 +44,15 @@ export interface VoiceGenerateParams {
 }
 
 /** `voice.stream` parameters: streaming covers every voice language. */
-export type VoiceStreamParams = Omit<VoiceGenerateParams, "language"> & { language: RealtimeLanguage };
+export type VoiceStreamParams = Omit<VoiceGenerateParams, "language" | "model"> & { language: RealtimeLanguage };
 
 export interface VoiceEstimateParams {
   voiceId: string;
   text: string;
   language: Language;
   outputFormat?: OutputFormat;
+  /** Model ID; the estimate uses that model's price. Omitted means `"addis-voice-2"`. */
+  model?: VoiceModel;
 }
 
 export interface VoiceEstimate {
@@ -104,6 +119,7 @@ export class Voice {
       voice_settings: params.voiceSettings,
       stream: false,
       client_request_id: clientRequestId,
+      ...(params.model !== undefined ? { model: params.model } : {}),
     };
     const data = unwrapData<Record<string, unknown>>(
       await this.transport.request(
@@ -147,6 +163,7 @@ export class Voice {
       language: params.language,
       voice_id: params.voiceId,
       output_format: params.outputFormat ?? "mp3_44100",
+      ...(params.model !== undefined ? { model: params.model } : {}),
     };
     const data = unwrapData(
       await this.transport.request({ method: "POST", path: "/api/v1/voice/estimate", body }, opts),
@@ -229,6 +246,7 @@ function mapClip(raw: Record<string, any>): ClipData {
     voiceName: raw.voice_name,
     voiceDescriptor: raw.voice_descriptor,
     language: raw.language,
+    ...(typeof raw.model === "string" ? { model: raw.model } : {}),
     outputFormat: raw.output_format,
     audioUrl: raw.audio_url ?? raw.playback?.url ?? "",
     mimeType: raw.mime_type,

@@ -81,7 +81,9 @@ export type {
   VoiceStreamParams,
   VoiceSettings,
   VoiceUsage,
+  VoiceModel,
 } from "./resources/voice.js";
+export { VOICE_MODELS } from "./resources/voice.js";
 
 // Voices
 export type {
