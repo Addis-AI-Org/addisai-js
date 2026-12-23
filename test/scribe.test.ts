@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import AddisAI, { connectScribe, type ScribeSession, type ScribeSocket } from "../src/index.js";
+import AddisAI, { connectScribe, toSrt, type ScribeSession, type ScribeSocket } from "../src/index.js";
 
 const raw = { text: "ሰላም😀", request_id: "stable", seconds: 1, compute_ms: 5, backend: "standard", chunk: "1120ms", mode: "offline", model: "addis-scribe-streaming", usage: { record_id: "ledger", characters: 6, price_per_1000_characters: 3.5, credits_used: .021, credits_remaining: 9.979, currency: "ETB", settled: true } };
 const ticket: ScribeSession = { token: "ephemeral", requestId: "stable", expiresAt: 9999999999, websocketUrl: "wss://api.addisassistant.com/api/v1/scribe/stream", backend: "standard", chunk: "320ms", maxAudioSeconds: 180 };
@@ -112,4 +112,35 @@ it("polls a long upload until the result is ready", async () => {
   expect((await pending).text).toBe(raw.text);
   expect(calls).toEqual(["POST /api/v1/scribe/transcribe", "GET /api/v1/scribe/requests/stable", "GET /api/v1/scribe/requests/stable"]);
   vi.useRealTimers();
+});
+
+const said = (text: string, start: number, speaker: number | null) => ({ text, start, end: start + 0.5, speaker });
+it("asks for live speaker labels only when set, as a JSON boolean, and only on turbo", async () => {
+  const bodies: any[] = [];
+  const addis = new AddisAI({ apiKey: "sk_test", fetch: (async (_url: any, init: any) => { bodies.push(JSON.parse(init.body)); return Response.json({ data: { token: "t", request_id: "stable" } }, { status: 201 }); }) as any });
+  await addis.scribe.createSession({ requestId: "stable", language: "fr", speakers: true });
+  await addis.scribe.createSession({ requestId: "stable", speakers: false });
+  expect(bodies).toEqual([
+    { backend: "turbo", chunk: "320ms", request_id: "stable", language: "fr", speakers: true },
+    { backend: "turbo", chunk: "320ms", request_id: "stable" },
+  ]);
+  await expect(addis.scribe.createSession({ backend: "standard", speakers: true })).rejects.toThrow(/turbo/);
+  expect(bodies).toHaveLength(2);
+});
+it("yields labelled live segments and captions the labelled completion", async () => {
+  const socket = new Socket(); const live = await connectScribe(ticket, { webSocketFactory: () => socket });
+  const words = [said("ሰላም", 0.3, 1), said("እንዴት", 1.6, 2)];
+  socket.event({ type: "transcript.partial", text: "ሰላም እንዴት", request_id: "stable", uncommitted: "እንዴት" });
+  socket.event({ type: "transcript.segment", request_id: "stable", words, segments: words, speakers: 2, uncommitted: "" });
+  socket.event({ type: "transcript.completed", data: { ...raw, words, segments: words, speakers: 2 } });
+  const events: any[] = []; for await (const event of live) events.push(event);
+  expect(events.map(event => event.type)).toEqual(["session.created", "transcript.partial", "transcript.segment", "transcript.completed"]);
+  expect(events[1].uncommitted).toBe("እንዴት");
+  expect(events[2]).toEqual({ type: "transcript.segment", requestId: "stable", words, segments: words, speakers: 2, uncommitted: "" });
+  expect(live.completion?.speakers).toBe(2); expect(toSrt(live.completion!)).toContain("Speaker 2: እንዴት"); live.close();
+});
+it("still rejects a malformed labelled segment", async () => {
+  const socket = new Socket(); const live = await connectScribe(ticket, { webSocketFactory: () => socket });
+  socket.event({ type: "transcript.segment", request_id: "stable", words: "no" });
+  await expect((async () => { for await (const _event of live) {} })()).rejects.toThrow(/Invalid Scribe event/);
 });
