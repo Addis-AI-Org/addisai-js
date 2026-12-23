@@ -487,7 +487,7 @@ await writeFile("speech.vtt", toVtt(result));
 ```
 
 Timestamps are available for completed uploads only: `stream()` rejects
-`timestamps: "word"` locally, and live sessions do not return timestamps.
+`timestamps: "word"` locally, and live sessions return them only with `speakers: true`.
 `toSrt()`/`toVtt()` throw if the result has no `segments`; they also work on a
 result from `recover()` when the original request used timestamps.
 
@@ -519,7 +519,7 @@ await writeFile("interview.srt", toSrt(result));
 Good to know:
 
 - Speaker labels need `backend: "turbo"`; other backends fail locally before any
-  request. `stream()` and live sessions do not support them.
+  request. `stream()` does not support them; live sessions do, see [below](#live-speaker-labels).
 - On simulated Amharic conversations, 97.8% of words got the right speaker.
 - Labels work best with 2 to 4 people and get less accurate when people talk over
   each other.
@@ -590,6 +590,26 @@ Only final transcript UTF-16 character units are billed; partials have no separa
 charge. Paid requests/ticket creation are not automatically retried. Disconnecting
 or closing a stream can still bill accepted audio. Recover settled results for 24
 hours; pending settlement remains recoverable. New audio/settings need a new ID.
+
+#### Live speaker labels
+
+Pass `speakers: true` to `connect` or `createSession` to label who is talking while the audio arrives (turbo only, at no
+extra charge). After each pause the session sends a `transcript.segment` event with the new labelled lines:
+
+```ts
+const live = await addis.scribe.connect({ speakers: true, requestId: ulid() });
+// send audio as above, then:
+for await (const event of live) {
+  if (event.type === "transcript.segment") {
+    for (const line of event.segments) console.log(`Speaker ${line.speaker ?? "?"}: ${line.text}`);
+    // event.uncommitted is the text not yet labelled
+  }
+}
+await writeFile("call.srt", toSrt(live.completion!)); // words, segments and speakers, as for a file
+```
+
+Words and labels already sent never change; the completion may join short lines into longer ones. Labels work best
+with two people; for a group, upload the recording instead.
 
 See the [Scribe guide](https://docs.addisassistant.com/docs/capabilities/speech-to-text)
 for complete live PCM, recovery and billing examples.

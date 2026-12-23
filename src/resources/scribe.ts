@@ -56,6 +56,14 @@ export interface ScribeParams {
    */
   language?: ScribeLanguage;
 }
+/** `createSession` and `connect`. */
+export interface ScribeSessionParams extends ScribeParams {
+  /**
+   * Label who is speaking as the audio arrives: the session sends `transcript.segment` events after each pause, and the
+   * completion carries `words`, `segments` and `speakers`. Defaults to `false`; sent only when true. Turbo only.
+   */
+  speakers?: boolean;
+}
 export interface ScribeTranscribeParams extends ScribeParams {
   audio: Uploadable;
   /** Word timestamps and caption segments (`transcribe` only). Defaults to `"none"`; sent only when set. */
@@ -181,9 +189,21 @@ export interface ScribeTranscribeLongParams extends ScribeTranscribeParams {
   /** Called with each `queued`/`processing` answer while the job runs. */
   onProgress?: (progress: ScribeJobStatus) => void;
 }
+/**
+ * Labelled lines from a live session opened with `speakers: true`, sent after each pause: only the words and segments
+ * since the last one. Labels already sent never change. `speakers` counts the people heard so far.
+ */
+export interface ScribeSegmentEvent {
+  type: "transcript.segment"; requestId: string;
+  words: ScribeWord[]; segments: ScribeSegment[]; speakers: number;
+  /** Text not yet in a labelled segment, to show after the labelled lines. */
+  uncommitted: string;
+}
 export type ScribeEvent =
-  | { type: "session.created"; requestId: string; backend: ScribeBackend; chunk: ScribeChunk; sampleRate: number; format: "pcm_s16le"; maxAudioSeconds: number }
-  | { type: "transcript.partial"; text: string; requestId: string }
+  | { type: "session.created"; requestId: string; backend: ScribeBackend; chunk: ScribeChunk; sampleRate: number; format: "pcm_s16le"; maxAudioSeconds: number; speakers?: boolean }
+  /** The running text, which may still change. With `speakers`, `uncommitted` is the part not yet in a labelled segment. */
+  | { type: "transcript.partial"; text: string; requestId: string; uncommitted?: string }
+  | ScribeSegmentEvent
   | { type: "transcript.completed"; data: ScribeTranscription };
 
 function parameters(params: ScribeParams, chunk: ScribeChunk) {
@@ -222,6 +242,7 @@ function eventFrom(value: unknown): ScribeEvent {
   if (event?.type === "error") throw makeAPIError(event.status ?? 503, event, "", {});
   if (event?.type === "transcript.completed") return { type: event.type, data: completion(event.data) };
   if (event?.type === "transcript.partial" && typeof event.text === "string") return event;
+  if (event?.type === "transcript.segment" && Array.isArray(event.words) && Array.isArray(event.segments)) return event;
   if (event?.type === "session.created" && event.sampleRate === 16000 && event.format === "pcm_s16le") return event;
   throw new AddisAIError("Invalid Scribe event.");
 }
@@ -320,19 +341,20 @@ export class Scribe {
   }
   /** Upload a file and iterate provisional text, followed by settled completion. Set `language` (e.g. `"om"`, `"ha"`) for languages other than Amharic. */
   async stream(params: ScribeTranscribeParams, opts: RequestOptions = {}): Promise<ScribeTranscriptStream> {
-    if (params.speakers === true) throw new AddisAIError('Scribe speaker labels are available only for completed uploads; use transcribe() with backend: "turbo" and speakers: true instead of stream().');
+    if (params.speakers === true) throw new AddisAIError('Scribe speaker labels are available only for completed uploads and live sessions; use transcribe() with backend: "turbo" and speakers: true instead of stream().');
     if (timestampsQuery(params.timestamps).timestamps === "word") throw new AddisAIError('Scribe timestamps are available only for completed uploads; use transcribe() with timestamps: "word" instead of stream().');
     const query = parameters(params, "1120ms");
     const { response, controller } = await this.transport.openStream({ method: "POST", path: `${PATH}/transcribe`, query: { ...query, ...languageParam(params.language), stream: true }, form: audioForm(params.audio) }, { timeout: 600_000, ...opts });
     return new ScribeTranscriptStream(response, controller, query.request_id);
   }
-  /** Create a one-use ticket on your server; return only the ticket to a browser. Set `language` (e.g. `"om"`, `"ha"`) for languages other than Amharic (JSON body). */
-  async createSession(params: ScribeParams = {}, opts: RequestOptions = {}): Promise<ScribeSession> {
-    const body = { ...parameters(params, "320ms"), ...languageParam(params.language) };
+  /** Create a one-use ticket on your server; return only the ticket to a browser. Set `language` (e.g. `"om"`, `"ha"`) for languages other than Amharic (JSON body) and `speakers: true` for labelled lines. */
+  async createSession(params: ScribeSessionParams = {}, opts: RequestOptions = {}): Promise<ScribeSession> {
+    const speakers = speakersQuery(params).speakers ? { speakers: true } : {};
+    const body = { ...parameters(params, "320ms"), ...languageParam(params.language), ...speakers };
     return camelize(unwrapData(await this.transport.request({ method: "POST", path: `${PATH}/sessions`, body }, { ...opts, maxRetries: 0 })));
   }
-  /** Create a ticket (see `createSession`, including `language`) and open its socket. */
-  async connect(params: ScribeParams = {}, opts: RequestOptions & ScribeConnectOptions = {}): Promise<ScribeConnection> {
+  /** Create a ticket (see `createSession`, including `language` and `speakers`) and open its socket. */
+  async connect(params: ScribeSessionParams = {}, opts: RequestOptions & ScribeConnectOptions = {}): Promise<ScribeConnection> {
     return connectScribe(await this.createSession(params, opts), opts);
   }
 }
