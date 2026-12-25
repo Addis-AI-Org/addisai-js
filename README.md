@@ -128,7 +128,7 @@ Reusing a key with the *same* inputs replays the existing clip (`clip.meta.idemp
 | `model` | Name | Languages | Price |
 | --- | --- | --- | --- |
 | `addis-voice-2` (default) | Addis Voices 2 | All seven voice languages | 5 ETB per audio minute |
-| `addis-voice-2.5-turbo` | Addis Voice 2.5 Turbo | Amharic (`am`), 18 voices | 6 ETB per audio minute |
+| `addis-voice-2.5-turbo` | Addis Voice 2.5 Turbo | Amharic (`am`), Afaan Oromo (`om`) and Tigrinya (`ti`) | 6 ETB per audio minute |
 
 ```ts
 const clip = await addis.voice.generate({

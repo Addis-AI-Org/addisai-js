@@ -9,7 +9,7 @@ import { assertRealtimeLanguage, assertVoiceId, assertVoiceLanguage, type Langua
 
 /**
  * Text-to-speech model ID. `"addis-voice-2"` (the default when omitted) is Addis Voices 2. `"addis-voice-2.5-turbo"`
- * is Addis Voice 2.5 Turbo: lower latency, Amharic only (`language: "am"`) with the voices
+ * is Addis Voice 2.5 Turbo: lower latency, in Amharic, Afaan Oromo and Tigrinya (`"am"`, `"om"`, `"ti"`) with the voices
  * `voices.list({ model: "addis-voice-2.5-turbo" })` returns, at 6 ETB per audio minute. Any other string is sent
  * as is, so new model IDs work without an SDK release; the API answers `422 INVALID_REQUEST` for an unknown model or
  * a language or voice the model does not support.
