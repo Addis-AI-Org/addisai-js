@@ -90,7 +90,7 @@ for (const [language, text] of Object.entries(samples) as Array<[keyof typeof sa
 }
 ```
 
-Chat and translation take `am`, `om` and `ti` (see below); Scribe takes all seven.
+Chat takes `am`, `om` and `ti`. Translation takes all seven plus English (see below), and Scribe takes all seven.
 
 ## Voice (text‑to‑speech)
 
@@ -626,8 +626,8 @@ const out = await addis.translate.create({ text: "Hello, how are you?", from: "e
 console.log(out.text);
 ```
 
-STT supports `am | om | ti | en | ha | sw` (max 25 MB / 120 s). Translation supports `am | om | ti | en`,
-so Tigrinya translates to and from Amharic, Afaan Oromo and English.
+STT supports `am | om | ti | en | ha | sw` (max 25 MB / 120 s). Translation supports
+`am | om | ti | sw | ha | sid | wal | en` in every direction, so Hausa translates straight to Tigrinya, for example.
 Speech recognition uses `/api/v2/stt`; confidence may be `null` (always for Tigrinya).
 
 ## Legacy audio (deprecated)
