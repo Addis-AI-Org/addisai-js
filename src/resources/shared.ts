@@ -82,8 +82,8 @@ export type ChatLanguage = "am" | "om" | "ti";
 /** Languages supported for speech-to-text. */
 export type SttLanguage = "am" | "om" | "en" | "ha" | "sw" | "ti";
 
-/** Languages supported for translation. */
-export type TranslateLanguage = "am" | "om" | "en" | "ti";
+/** Languages supported for translation, in every direction. */
+export type TranslateLanguage = "am" | "om" | "ti" | "sw" | "ha" | "sid" | "wal" | "en";
 
 /** TTS output formats. `pcm_16000` is delivered as a WAV container. */
 export type OutputFormat = "mp3_44100" | "wav_44100" | "pcm_16000";

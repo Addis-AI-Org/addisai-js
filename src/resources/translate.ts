@@ -3,7 +3,7 @@ import type { TranslateLanguage } from "./shared.js";
 
 export interface TranslateParams {
   text: string;
-  /** Target language: "am" | "om" | "ti" | "en". */
+  /** Target language: "am" | "om" | "ti" | "sw" | "ha" | "sid" | "wal" | "en". */
   to: TranslateLanguage;
   /** Source language. Must differ from `to`. */
   from: TranslateLanguage;
@@ -20,7 +20,7 @@ export interface Translation {
 export class Translate {
   constructor(private readonly transport: Transport) {}
 
-  /** Translate text between Amharic, Afan Oromo, and English. */
+  /** Translate text between Amharic, Afaan Oromo, Tigrinya, Swahili, Hausa, Sidama, Wolaytta and English, in any direction. */
   async create(params: TranslateParams, opts: RequestOptions = {}): Promise<Translation> {
     const body = {
       text: params.text,
