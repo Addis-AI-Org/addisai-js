@@ -16,6 +16,11 @@ describe("voice language scope", () => {
       ha: "ha-mustapha", sid: "sid-tigist", wal: "wal-tona" });
     expect(VOICES.ha).toEqual(["ha-mustapha", "ha-sani", "ha-usman", "ha-musa"]);
     expect(VOICES.ha).not.toContain("ha-hauwa"); // retired
+    expect(Object.fromEntries(Object.entries(VOICES).map(([language, ids]) => [language, ids.length]))).toEqual(
+      { am: 69, om: 9, ti: 21, sw: 15, ha: 4, sid: 5, wal: 5 });
+    expect(VOICES.am).toEqual(expect.arrayContaining(["am-eskinder", "am-tilahun"]));
+    expect(VOICES.ti).toEqual(expect.arrayContaining(["ti-saba", "ti-mehret"]));
+    expect(VOICES.sw).toEqual(expect.arrayContaining(["sw-asha", "sw-hamisi"]));
     for (const { language, voiceId } of allVoices) expect(voiceId.split("-", 1)[0]).toBe(language);
     expect(new Set(allVoices.map((v) => v.voiceId)).size).toBe(allVoices.length);
   });
